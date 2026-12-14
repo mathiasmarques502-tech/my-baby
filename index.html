@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071a3b">
   <title>My Baby | José Bento</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
@@ -17,14 +17,23 @@
       <h1>My <span>Baby</span></h1>
       <p>Um mundo de memórias de José Bento.</p>
 
-      <div class="lock-icon">✦</div>
-      <label for="password">SUA SENHA DE ACESSO</label>
-      <input id="password" type="password"
-        placeholder="Digite sua senha"
-        autocomplete="current-password">
-      <button id="loginButton" class="primary-button">ENTRAR NO MY BABY ↗</button>
+      <div class="lock-icon">♡</div>
+      <label for="identitySelect">QUEM ESTÁ ENTRANDO?</label>
+
+      <select id="identitySelect" class="identity-select">
+        <option value="">Escolha seu perfil</option>
+        <option value="mathias">Mathias</option>
+        <option value="mae">Mamãe</option>
+        <option value="pai">Papai</option>
+        <option value="familia">Família</option>
+      </select>
+
+      <button id="loginButton" class="primary-button">
+        ENTRAR NO MY BABY ↗
+      </button>
+
       <p id="loginError" class="error"></p>
-      <small>Espaço privado da família</small>
+      <small>Espaço especial da família</small>
     </div>
   </div>
 
@@ -55,8 +64,8 @@
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="privacy">🔒 Ambiente familiar privado</div>
-        <button id="logoutButton" class="logout-button">↪ Sair da conta</button>
+        <div class="privacy">🔒 Ambiente familiar</div>
+        <button id="logoutButton" class="logout-button">↪ Trocar perfil</button>
       </div>
     </aside>
 
@@ -186,7 +195,6 @@
     </main>
   </div>
 
-  <!-- Modal de registro -->
   <div id="recordModal" class="modal hidden">
     <div class="modal-card">
       <button class="close-modal" data-close="recordModal">×</button>
@@ -223,7 +231,6 @@
     </div>
   </div>
 
-  <!-- Modal de conquista -->
   <div id="milestoneModal" class="modal hidden">
     <div class="modal-card">
       <button class="close-modal" data-close="milestoneModal">×</button>
@@ -242,6 +249,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="./script.js?v=3" defer></script>
+
+  <script src="./script.js?v=4" defer></script>
 </body>
 </html>
