@@ -1,986 +1,498 @@
 
-const KEY = "jose_bento_meu_bebe";
-
-const defaults = {
-  profile: {
-    name: "José Bento Araújo Marques",
-    birthdate: "",
-    monthday: 19,
-    mother: ""
+const ACCESS = {
+  "mathias@2026": {
+    name: "Mathias",
+    role: "SUPER ADMIN"
   },
-  rotina: [],
-  sono: [],
-  alimentacao: [],
-  fraldas: [],
-  medidas: [],
-  conquistas: [],
-  mesversarios: [],
-  memorias: [],
-  cartas: [],
-  saude: [],
-  lembretes: [],
-  compras: [],
-  familia: []
+  "sabedoria": {
+    name: "Mamãe e Papai",
+    role: "SUPER ADMIN"
+  },
+  "familia1234": {
+    name: "Familiar",
+    role: "FAMÍLIA",
+    readOnly: true
+  }
 };
 
-let db;
+const DB = {
+  records: "mybaby_records",
+  photos: "mybaby_photos",
+  milestones: "mybaby_milestones"
+};
 
-try {
-  db = {
-    ...structuredClone(defaults),
-    ...JSON.parse(localStorage.getItem(KEY) || "{}")
-  };
-} catch {
-  db = structuredClone(defaults);
+let currentUser = null;
+let editingRecord = null;
+
+function read(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "[]");
+  } catch {
+    return [];
+  }
 }
 
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(db));
-  renderAll();
+function save(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
 }
 
-function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, c => ({
+function isAdmin() {
+  return currentUser && !currentUser.readOnly;
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[c]);
+  })[char]);
 }
 
-function today() {
-  return new Date().toLocaleDateString("en-CA");
-}
-
-function dateBR(date) {
-  if (!date) return "Não informado";
-
-  const parts = date.slice(0, 10).split("-");
-  if (parts.length !== 3) return date;
-
+function formatDate(date) {
+  if (!date) return "Data não informada";
+  const parts = date.split("-");
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-function nowTime() {
-  return new Date().toTimeString().slice(0, 5);
+function toast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function notify(message) {
-  const toast = document.getElementById("toast");
+// LOGIN
+function login() {
+  const password = document.getElementById("password").value;
+  const account = ACCESS[password];
+  const error = document.getElementById("loginError");
 
-  toast.textContent = message;
-  toast.classList.add("show");
+  if (!account) {
+    error.textContent = "Senha incorreta. Tente novamente.";
+    return;
+  }
 
-  setTimeout(() => {
-    toast.classList.remove("show");
-  }, 2500);
+  currentUser = account;
+
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+
+  document.getElementById("userName").textContent = account.name;
+  document.getElementById("userRole").textContent = account.role;
+  document.getElementById("roleBadge").textContent = account.role;
+
+  document.querySelectorAll(".admin-only").forEach(button => {
+    button.classList.toggle("hidden", !isAdmin());
+  });
+
+  document.getElementById("password").value = "";
+  error.textContent = "";
+
+  renderAll();
+  showPage("home");
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+  document.getElementById("password").value = "";
 }
 
 // NAVEGAÇÃO
-
-const pageTitles = {
-  inicio: "Bem-vinda, mamãe! ♡",
-  rotina: "Rotina do bebê",
-  sono: "Diário do sono",
-  alimentacao: "Alimentação",
-  fraldas: "Trocas de fraldas",
-  crescimento: "Crescimento",
-  mesversarios: "Mesversários",
-  memorias: "Álbum de memórias",
-  cartas: "Cartas para o futuro",
-  saude: "Saúde e vacinação",
-  lembretes: "Lembretes",
-  compras: "Lista de compras",
-  familia: "Nossa família",
-  relatorios: "Relatórios",
-  assistente: "Assistente da mamãe",
-  configuracoes: "Configurações"
-};
-
-function navigate(page) {
-  if (!pageTitles[page]) page = "inicio";
-
-  document.querySelectorAll(".page").forEach(section => {
-    section.classList.toggle("active", section.id === page);
-  });
-
-  document.querySelectorAll("nav a").forEach(link => {
-    link.classList.toggle("active", link.dataset.page === page);
-  });
-
-  document.getElementById("pageTitle").textContent =
-    pageTitles[page];
-
-  document.getElementById("sidebar").classList.remove("open");
-
-  history.replaceState(null, "", "#" + page);
-}
-
-document.querySelectorAll("nav a").forEach(link => {
-  link.addEventListener("click", event => {
-    event.preventDefault();
-    navigate(link.dataset.page);
-  });
-});
-
-document.getElementById("menuButton").onclick = () => {
-  document.getElementById("sidebar").classList.toggle("open");
-};
-
-window.addEventListener("hashchange", () => {
-  navigate(location.hash.substring(1));
-});
-
-// IDADE DO BEBÊ
-
-function babyAge() {
-  const birth = db.profile.birthdate;
-
-  if (!birth) return "Configure o nascimento";
-
-  const b = new Date(birth + "T12:00:00");
-  const n = new Date();
-
-  if (Number.isNaN(b.getTime()) || b > n) {
-    return "Data inválida";
-  }
-
-  let months =
-    (n.getFullYear() - b.getFullYear()) * 12 +
-    n.getMonth() - b.getMonth();
-
-  let anniversary = new Date(b);
-  anniversary.setMonth(b.getMonth() + months);
-
-  if (anniversary > n) months--;
-
-  anniversary = new Date(b);
-  anniversary.setMonth(b.getMonth() + months);
-
-  const days = Math.floor(
-    (new Date(n.getFullYear(), n.getMonth(), n.getDate()) -
-    new Date(
-      anniversary.getFullYear(),
-      anniversary.getMonth(),
-      anniversary.getDate()
-    )) / 86400000
-  );
-
-  return `${months} meses e ${days} dias`;
-}
-
-// MESVERSÁRIO
-
-function birthdayInfo() {
-  const day = Math.min(
-    28,
-    Math.max(1, Number(db.profile.monthday) || 19)
-  );
-
-  const now = new Date();
-
-  let next = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    day
-  );
-
-  if (next <= new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  )) {
-    next = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      day
-    );
-  }
-
-  const days = Math.ceil(
-    (next - new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate()
-    )) / 86400000
-  );
-
-  return { next, days };
-}
-
-// FORMULÁRIOS
-
-const fields = {
-  rotina: {
-    title: "Registrar cuidado",
-    list: "rotina",
-    inputs: [
-      ["Tipo", "tipo", "select", ["Banho", "Passeio", "Brincadeira", "Consulta", "Medicamento prescrito", "Outro"]],
-      ["Horário", "horario", "time"],
-      ["Observações", "observacoes", "textarea"]
-    ]
-  },
-
-  sono: {
-    title: "Registrar sono",
-    list: "sono",
-    inputs: [
-      ["Início", "inicio", "datetime-local"],
-      ["Fim", "fim", "datetime-local"],
-      ["Observações", "observacoes", "textarea"]
-    ]
-  },
-
-  alimentacao: {
-    title: "Registrar alimentação",
-    list: "alimentacao",
-    inputs: [
-      ["Tipo", "tipo", "select", ["Amamentação", "Leite ordenhado", "Fórmula", "Outro"]],
-      ["Horário", "horario", "time"],
-      ["Duração", "duracao", "text"],
-      ["Quantidade (se aplicável)", "quantidade", "text"],
-      ["Observações", "observacoes", "textarea"]
-    ]
-  },
-
-  fraldas: {
-    title: "Registrar troca de fralda",
-    list: "fraldas",
-    inputs: [
-      ["Tipo", "tipo", "select", ["Xixi", "Cocô", "Xixi e cocô", "Conferência"]],
-      ["Horário", "horario", "time"],
-      ["Observações", "observacoes", "textarea"]
-    ]
-  },
-
-  medida: {
-    title: "Nova medida",
-    list: "medidas",
-    inputs: [
-      ["Data", "data", "date"],
-      ["Peso em kg", "peso", "number"],
-      ["Altura em cm", "altura", "number"],
-      ["Perímetro da cabeça em cm", "cabeca", "number"],
-      ["Observações", "observacoes", "textarea"]
-    ]
-  },
-
-  conquista: {
-    title: "Nova conquista",
-    list: "conquistas",
-    inputs: [
-      ["Conquista", "titulo", "text"],
-      ["Data", "data", "date"],
-      ["Descrição", "descricao", "textarea"]
-    ]
-  },
-
-  mesversario: {
-    title: "Planejar mesversário",
-    list: "mesversarios",
-    inputs: [
-      ["Tema", "titulo", "text"],
-      ["Data", "data", "date"],
-      ["Decoração e ideias", "descricao", "textarea"]
-    ]
-  },
-
-  memoria: {
-    title: "Adicionar memória",
-    list: "memorias",
-    inputs: [
-      ["Título", "titulo", "text"],
-      ["Data", "data", "date"],
-      ["Fotografia", "foto", "file"],
-      ["Descrição", "descricao", "textarea"]
-    ]
-  },
-
-  carta: {
-    title: "Escrever carta",
-    list: "cartas",
-    inputs: [
-      ["Título", "titulo", "text"],
-      ["Autor", "autor", "text"],
-      ["Data", "data", "date"],
-      ["Mensagem", "mensagem", "textarea"]
-    ]
-  },
-
-  saude: {
-    title: "Registro de saúde",
-    list: "saude",
-    inputs: [
-      ["Tipo", "tipo", "select", ["Consulta", "Vacina aplicada", "Exame", "Orientação profissional", "Outro"]],
-      ["Nome / descrição", "titulo", "text"],
-      ["Data", "data", "date"],
-      ["Próxima data", "proxima", "date"],
-      ["Observações", "observacoes", "textarea"]
-    ]
-  },
-
-  lembrete: {
-    title: "Novo lembrete",
-    list: "lembretes",
-    inputs: [
-      ["Título", "titulo", "text"],
-      ["Data", "data", "date"],
-      ["Horário", "horario", "time"],
-      ["Categoria", "tipo", "select", ["Consulta", "Vacina", "Compra", "Tarefa", "Outro"]],
-      ["Detalhes", "descricao", "textarea"]
-    ]
-  },
-
-  compra: {
-    title: "Adicionar compra",
-    list: "compras",
-    inputs: [
-      ["Produto", "titulo", "text"],
-      ["Quantidade", "quantidade", "text"],
-      ["Preço estimado", "preco", "number"],
-      ["Categoria", "categoria", "select", ["Higiene", "Alimentação", "Roupas", "Farmácia", "Passeio", "Outro"]]
-    ]
-  },
-
-  familiar: {
-    title: "Cadastrar familiar",
-    list: "familia",
-    inputs: [
-      ["Nome", "nome", "text"],
-      ["Parentesco", "parentesco", "select", ["Mamãe", "Papai", "Irmão", "Avó", "Avô", "Tia", "Tio", "Outro"]],
-      ["Contato", "contato", "text"],
-      ["Participação", "permissao", "select", ["Cuidador autorizado", "Pode ver memórias", "Contato familiar"]]
-    ]
-  }
-};
-
-function createField(field) {
-  const [label, name, type, options] = field;
-
-  if (type === "textarea") {
-    return `
-      <label>${label}</label>
-      <textarea name="${name}" rows="3"></textarea>
-    `;
-  }
-
-  if (type === "select") {
-    return `
-      <label>${label}</label>
-      <select name="${name}">
-        ${options.map(option =>
-          `<option value="${escapeHTML(option)}">${escapeHTML(option)}</option>`
-        ).join("")}
-      </select>
-    `;
-  }
-
-  let extra = "";
-
-  if (type === "date") {
-    extra = `value="${today()}"`;
-  }
-
-  if (type === "time") {
-    extra = `value="${nowTime()}"`;
-  }
-
-  if (type === "datetime-local") {
-    extra = `value="${today()}T${nowTime()}"`;
-  }
-
-  if (type === "number") {
-    extra = 'step="0.001" min="0"';
-  }
-
-  if (type === "file") {
-    extra = 'accept="image/*"';
-  }
-
-  return `
-    <label>${label}</label>
-    <input
-      name="${name}"
-      type="${type}"
-      ${extra}
-    >
-  `;
-}
-
-function openModal(type) {
-  const config = fields[type];
-
-  if (!config) return;
-
-  document.getElementById("modalTitle").textContent =
-    config.title;
-
-  document.getElementById("modalFields").innerHTML =
-    config.inputs.map(createField).join("");
-
-  document.getElementById("modal").classList.add("show");
-
-  document.getElementById("modalForm").dataset.type = type;
-}
-
-function closeModal() {
-  document.getElementById("modal").classList.remove("show");
-  document.getElementById("modalForm").reset();
-}
-
-document.getElementById("modal").addEventListener("click", e => {
-  if (e.target.id === "modal") closeModal();
-});
-
-document.getElementById("modalForm").addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const type = e.target.dataset.type;
-  const config = fields[type];
-  const form = e.target;
-  const formData = new FormData(form);
-
-  const record = Object.fromEntries(formData.entries());
-
-  if (type === "memoria") {
-    const file = formData.get("foto");
-
-    if (file && file.size > 0) {
-      if (file.size > 1500000) {
-        notify("A foto precisa ter até 1,5 MB.");
-        return;
-      }
-
-      record.foto = await readPhoto(file);
-    }
-  }
-
-  record.id = crypto.randomUUID
-    ? crypto.randomUUID()
-    : String(Date.now());
-
-  record.criado = new Date().toISOString();
-
-  if (type === "compra") record.concluido = false;
-
-  if (type === "lembrete") record.concluido = false;
-
-  db[config.list].unshift(record);
-
-  try {
-    save();
-    closeModal();
-    notify("Registro salvo com sucesso! ♡");
-  } catch (error) {
-    db[config.list].shift();
-    notify("Não foi possível salvar. Verifique o espaço disponível.");
-  }
-});
-
-function readPhoto(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-
-    reader.readAsDataURL(file);
-  });
-}
-
-// EXCLUSÃO
-
-function removeRecord(list, id) {
-  if (!confirm("Deseja realmente excluir este registro?")) return;
-
-  db[list] = db[list].filter(item => item.id !== id);
-
-  save();
-  notify("Registro excluído.");
-}
-
-function recordHTML(item, list, title, description) {
-  return `
-    <div class="list-item">
-      <div>
-        <strong>${escapeHTML(title || "Registro")}</strong>
-        <small>${escapeHTML(description || "")}</small>
-      </div>
-      <button
-        class="delete-button"
-        onclick="removeRecord('${list}','${item.id}')"
-      >
-        Excluir
-      </button>
-    </div>
-  `;
-}
-
-function renderList(elementId, array, list, mapper) {
-  const element = document.getElementById(elementId);
-
-  if (!array.length) {
-    element.innerHTML = '<div class="empty">Nenhum registro cadastrado ainda. ♡</div>';
-    return;
-  }
-
-  element.innerHTML = array.map(item => {
-    const [title, description] = mapper(item);
-
-    return recordHTML(
-      item,
-      list,
-      title,
-      description
-    );
-  }).join("");
-}
-
-// COMPRAS
-
-function togglePurchase(id) {
-  const item = db.compras.find(x => x.id === id);
-
-  if (!item) return;
-
-  item.concluido = !item.concluido;
-
-  save();
-}
-
-// RELATÓRIOS E EXPORTAÇÃO
-
-function exportData() {
-  const file = new Blob(
-    [JSON.stringify(db, null, 2)],
-    { type: "application/json" }
-  );
-
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "jose-bento-backup.json";
-  link.click();
-
-  URL.revokeObjectURL(url);
-
-  notify("Cópia de segurança baixada!");
-}
-
-// CONFIGURAÇÕES
-
-document.getElementById("settingsForm").addEventListener("submit", e => {
-  e.preventDefault();
-
-  db.profile.name =
-    document.getElementById("babyName").value;
-
-  db.profile.birthdate =
-    document.getElementById("birthDate").value;
-
-  db.profile.monthday =
-    Number(document.getElementById("monthDay").value) || 19;
-
-  db.profile.mother =
-    document.getElementById("motherName").value;
-
-  save();
-
-  notify("Configurações atualizadas! ♡");
-});
-
-function clearData() {
-  if (!confirm("Deseja apagar TODOS os dados deste navegador?")) {
-    return;
-  }
-
-  localStorage.removeItem(KEY);
-  db = structuredClone(defaults);
-
-  renderAll();
-
-  notify("Dados apagados.");
-}
-
-// ASSISTENTE DEMONSTRATIVO
-
-function assistantResponse(message) {
-  const text = message.toLowerCase();
-
-  if (text.includes("mesversário") || text.includes("mesversario")) {
-    return "Vamos preparar o próximo mesversário! ♡ Você pode escolher um tema, registrar a decoração, planejar as fotos e organizar tudo na área Mesversários.";
-  }
-
-  if (text.includes("passeio") || text.includes("viagem")) {
-    return "Vamos organizar a bolsa! Faça uma lista com fraldas, lenços, roupas extras, itens de alimentação habituais, documentos e os itens indicados pelo pediatra.";
-  }
-
-  if (text.includes("compra")) {
-    return "Entre na Lista de Compras e adicione os produtos que estão faltando. Você poderá marcar os itens conforme forem comprados!";
-  }
-
-  if (text.includes("sono")) {
-    return "Você pode registrar o início e o fim dos períodos de sono no Diário do Sono. Para orientações sobre sono seguro, consulte o pediatra.";
-  }
-
-  if (text.includes("vacina") || text.includes("consulta")) {
-    return "Você pode organizar as datas na área Saúde e Vacinação e criar lembretes. Confirme o calendário com a unidade de saúde.";
-  }
-
-  if (text.includes("alimentação") || text.includes("mamadeira")) {
-    return "Use a área Alimentação para registrar os horários e observações. Siga as orientações do profissional de saúde sobre leite, quantidades e frequência.";
-  }
-
-  return "Olá, mamãe! ♡ Posso ajudar a organizar as memórias, listas de compras, passeios, mesversários e lembretes. Para dúvidas de saúde, procure o pediatra.";
-}
-
-function addChat(message, sender) {
-  const box = document.getElementById("chatMessages");
-
-  const div = document.createElement("div");
-
-  div.className =
-    sender === "user" ? "user-message" : "bot-message";
-
-  div.textContent = message;
-
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
-document.getElementById("chatForm").addEventListener("submit", e => {
-  e.preventDefault();
-
-  const input = document.getElementById("chatInput");
-  const message = input.value.trim();
-
-  if (!message) return;
-
-  addChat(message, "user");
-
-  input.value = "";
-
-  setTimeout(() => {
-    addChat(assistantResponse(message), "bot");
-  }, 300);
-});
-
-// RENDERIZAÇÃO GERAL
-
-function renderAll() {
-  const age = babyAge();
-  const birthday = birthdayInfo();
-
-  document.getElementById("babyAge").textContent = age;
-  document.getElementById("sidebarAge").textContent = age;
-
-  document.getElementById("nextBirthday").textContent =
-    dateBR(birthday.next.toLocaleDateString("en-CA"));
-
-  document.getElementById("birthdayCountdown").textContent =
-    birthday.days === 0
-      ? "É hoje! 🎂"
-      : `Faltam ${birthday.days} dias!`;
-
-  document.getElementById("birthdayTitle").textContent =
-    dateBR(birthday.next.toLocaleDateString("en-CA"));
-
-  document.getElementById("birthdayText").textContent =
-    `Faltam ${birthday.days} dias para nosso próximo mesversário!`;
-
-  document.getElementById("todayRecords").textContent =
-    [...db.rotina, ...db.alimentacao, ...db.fraldas]
-      .filter(x => x.data === today()).length;
-
-  document.getElementById("pendingReminders").textContent =
-    db.lembretes.filter(x => !x.concluido).length;
-
-  // ROTINA
-
-  const dateInput = document.getElementById("routineDate");
-
-  if (!dateInput.value) dateInput.value = today();
-
-  const selectedDate = dateInput.value;
-
-  renderList(
-    "routineList",
-    db.rotina.filter(x => x.data === selectedDate),
-    "rotina",
-    x => [x.tipo, `${x.data || ""} ${x.horario || ""} · ${x.observacoes || ""}`]
-  );
-
-  // SONO
-
-  renderList(
-    "sleepList",
-    db.sono,
-    "sono",
-    x => [
-      "Período de sono",
-      `${x.inicio || ""} até ${x.fim || ""} · ${x.observacoes || ""}`
-    ]
-  );
-
-  // ALIMENTAÇÃO
-
-  renderList(
-    "feedingList",
-    db.alimentacao,
-    "alimentacao",
-    x => [
-      x.tipo,
-      `${x.horario || ""} · ${x.duracao || ""} · ${x.observacoes || ""}`
-    ]
-  );
-
-  // FRALDAS
-
-  renderList(
-    "diaperList",
-    db.fraldas,
-    "fraldas",
-    x => [
-      x.tipo,
-      `${x.data || ""} · ${x.horario || ""} · ${x.observacoes || ""}`
-    ]
-  );
-
-  // CRESCIMENTO
-
-  const measure = db.medidas[0];
-
-  document.getElementById("lastWeight").textContent =
-    measure?.peso ? measure.peso + " kg" : "—";
-
-  document.getElementById("lastHeight").textContent =
-    measure?.altura ? measure.altura + " cm" : "—";
-
-  renderList(
-    "measureList",
-    db.medidas,
-    "medidas",
-    x => [
-      dateBR(x.data),
-      `Peso: ${x.peso || "—"} kg · Altura: ${x.altura || "—"} cm · Cabeça: ${x.cabeca || "—"} cm`
-    ]
-  );
-
-  renderList(
-    "milestoneList",
-    db.conquistas,
-    "conquistas",
-    x => [x.titulo, `${dateBR(x.data)} · ${x.descricao || ""}`]
-  );
-
-  // MESVERSÁRIOS
-
-  renderList(
-    "birthdayList",
-    db.mesversarios,
-    "mesversarios",
-    x => [x.titulo, `${dateBR(x.data)} · ${x.descricao || ""}`]
-  );
-
-  // MEMÓRIAS
-
-  const memoryGrid = document.getElementById("memoryGrid");
-
-  memoryGrid.innerHTML = db.memorias.length
-    ? db.memorias.map(x => `
-      <article class="memory-card">
-        ${x.foto
-          ? `<img src="${x.foto}" alt="Foto de ${escapeHTML(x.titulo)}">`
-          : `<div style="height:120px;background:#f5e7e2;display:grid;place-items:center;font-size:40px">♡</div>`
-        }
-        <div class="memory-body">
-          <h3>${escapeHTML(x.titulo)}</h3>
-          <small>${dateBR(x.data)}</small>
-          <p>${escapeHTML(x.descricao || "")}</p>
-          <button class="delete-button" onclick="removeRecord('memorias','${x.id}')">Excluir</button>
-        </div>
-      </article>
-    `).join("")
-    : '<div class="empty">Nossa primeira lembrança está esperando! ♡</div>';
-
-  // CARTAS
-
-  document.getElementById("letterList").innerHTML =
-    db.cartas.length
-      ? db.cartas.map(x => `
-        <article class="letter-card">
-          <h3>${escapeHTML(x.titulo)}</h3>
-          <small>${escapeHTML(x.autor || "Família")} · ${dateBR(x.data)}</small>
-          <p>${escapeHTML(x.mensagem || "")}</p>
-          <button class="delete-button" onclick="removeRecord('cartas','${x.id}')">Excluir</button>
-        </article>
-      `).join("")
-      : '<div class="empty">Querido José Bento... ♡</div>';
-
-  // SAÚDE
-
-  renderList(
-    "healthList",
-    db.saude,
-    "saude",
-    x => [
-      x.titulo || x.tipo,
-      `${x.tipo} · ${dateBR(x.data)} · Próxima: ${dateBR(x.proxima)} · ${x.observacoes || ""}`
-    ]
-  );
-
-  // LEMBRETES
-
-  renderList(
-    "reminderList",
-    db.lembretes,
-    "lembretes",
-    x => [
-      x.titulo,
-      `${dateBR(x.data)} ${x.horario || ""} · ${x.tipo || ""} · ${x.descricao || ""}`
-    ]
-  );
-
-  document.getElementById("homeReminders").innerHTML =
-    db.lembretes.filter(x => !x.concluido).slice(0, 4)
-      .map(x => `
-        <div class="list-item">
-          <div>
-            <strong>${escapeHTML(x.titulo)}</strong>
-            <small>${dateBR(x.data)} ${x.horario || ""}</small>
-          </div>
-        </div>
-      `).join("") || '<div class="empty">Nenhum lembrete pendente.</div>';
-
-  // COMPRAS
-
-  document.getElementById("shoppingList").innerHTML =
-    db.compras.length
-      ? db.compras.map(x => `
-        <div class="list-item">
-          <div>
-            <label>
-              <input type="checkbox"
-                ${x.concluido ? "checked" : ""}
-                onchange="togglePurchase('${x.id}')"
-                style="width:auto">
-              <strong>${escapeHTML(x.titulo)}</strong>
-            </label>
-            <small>
-              ${escapeHTML(x.quantidade || "")} ·
-              ${escapeHTML(x.categoria || "")} ·
-              ${x.preco ? "R$ " + escapeHTML(x.preco) : ""}
-            </small>
-          </div>
-          <button class="delete-button" onclick="removeRecord('compras','${x.id}')">Excluir</button>
-        </div>
-      `).join("")
-      : '<div class="empty">Sua lista está vazia. ♡</div>';
-
-  // FAMÍLIA
-
-  renderList(
-    "familyList",
-    db.familia,
-    "familia",
-    x => [
-      x.nome,
-      `${x.parentesco} · ${x.permissao} · ${x.contato || ""}`
-    ]
-  );
-
-  // RESUMO DO DIA
-
-  const summary = [
-    ...db.rotina.filter(x => x.data === today()).map(x => ({
-      title: "Rotina · " + x.tipo,
-      detail: x.horario
-    })),
-    ...db.alimentacao.filter(x => x.data === today()).map(x => ({
-      title: "Alimentação · " + x.tipo,
-      detail: x.horario
-    })),
-    ...db.fraldas.filter(x => x.data === today()).map(x => ({
-      title: "Fralda · " + x.tipo,
-      detail: x.horario
-    }))
+function showPage(page) {
+  const pages = [
+    "home",
+    "records",
+    "photos",
+    "development",
+    "about"
   ];
 
-  document.getElementById("dailySummary").innerHTML =
-    summary.length
-      ? summary.map(x => `
-        <div class="list-item">
-          <div>
-            <strong>${escapeHTML(x.title)}</strong>
-            <small>${escapeHTML(x.detail || "")}</small>
-          </div>
-        </div>
-      `).join("")
-      : "Nenhum cuidado registrado hoje.";
+  pages.forEach(name => {
+    document.getElementById(name + "Page")
+      .classList.toggle("hidden", name !== page);
+  });
 
-  // ÚLTIMA MEMÓRIA
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === page);
+  });
 
-  const last = db.memorias[0];
+  const titles = {
+    home: "Início",
+    records: "Registros",
+    photos: "Galeria de fotos",
+    development: "Desenvolvimento",
+    about: "Sobre José Bento"
+  };
 
-  document.getElementById("latestMemory").innerHTML =
-    last
-      ? `<strong>${escapeHTML(last.titulo)}</strong><br>${escapeHTML(last.descricao || "")}`
-      : "Guarde aqui os momentos especiais!";
+  document.getElementById("pageTitle").textContent = titles[page];
+}
 
-  // RELATÓRIOS
+// REGISTROS
+function openRecordModal(record = null) {
+  if (!isAdmin()) return;
 
-  document.getElementById("reportRoutine").textContent = db.rotina.length;
-  document.getElementById("reportSleep").textContent = db.sono.length;
-  document.getElementById("reportFeeding").textContent = db.alimentacao.length;
-  document.getElementById("reportMemory").textContent = db.memorias.length;
+  editingRecord = record ? record.id : null;
 
-  document.getElementById("reportSummary").innerHTML = [
-    ["Fraldas", db.fraldas.length],
-    ["Medidas", db.medidas.length],
-    ["Conquistas", db.conquistas.length],
-    ["Saúde", db.saude.length],
-    ["Lembretes", db.lembretes.length],
-    ["Cartas", db.cartas.length],
-    ["Compras", db.compras.length]
-  ].map(([name, value]) => `
-    <div class="list-item">
-      <strong>${name}</strong>
-      <span>${value}</span>
+  document.getElementById("recordForm").reset();
+  document.getElementById("recordCategory").value =
+    record?.category || "Banho";
+
+  document.getElementById("recordDate").value =
+    record?.date || new Date().toISOString().slice(0, 10);
+
+  document.getElementById("recordTime").value =
+    record?.time || new Date().toTimeString().slice(0, 5);
+
+  document.getElementById("recordNotes").value =
+    record?.notes || "";
+
+  document.getElementById("otherName").value =
+    record?.otherName || "";
+
+  document.getElementById("otherField").classList.toggle(
+    "hidden",
+    document.getElementById("recordCategory").value !== "Outro"
+  );
+
+  document.querySelector("#recordModal h2").textContent =
+    record ? "Editar momento" : "Registrar momento";
+
+  document.getElementById("recordModal").classList.remove("hidden");
+}
+
+function saveRecord(event) {
+  event.preventDefault();
+  if (!isAdmin()) return;
+
+  const category = document.getElementById("recordCategory").value;
+  const otherName = document.getElementById("otherName").value.trim();
+
+  if (category === "Outro" && !otherName) {
+    toast("Escreva qual é o acontecimento.");
+    return;
+  }
+
+  const records = read(DB.records);
+
+  const data = {
+    id: editingRecord || crypto.randomUUID(),
+    category,
+    otherName: category === "Outro" ? otherName : "",
+    date: document.getElementById("recordDate").value,
+    time: document.getElementById("recordTime").value,
+    notes: document.getElementById("recordNotes").value.trim(),
+    updatedBy: currentUser.name
+  };
+
+  if (editingRecord) {
+    const index = records.findIndex(r => r.id === editingRecord);
+    if (index !== -1) records[index] = data;
+  } else {
+    records.push(data);
+  }
+
+  save(DB.records, records);
+  closeModal("recordModal");
+  renderAll();
+  toast(editingRecord ? "Registro atualizado!" : "Momento salvo com sucesso!");
+  editingRecord = null;
+}
+
+function deleteRecord(id) {
+  if (!isAdmin()) return;
+  if (!confirm("Deseja excluir este registro?")) return;
+
+  save(DB.records, read(DB.records).filter(r => r.id !== id));
+  renderAll();
+  toast("Registro excluído.");
+}
+
+function recordCard(record) {
+  const title = record.category === "Outro"
+    ? record.otherName
+    : record.category;
+
+  const actions = isAdmin() ? `
+    <div class="record-actions">
+      <button class="small-action" data-edit-record="${record.id}">✎ Editar</button>
+      <button class="small-action delete-action" data-delete-record="${record.id}">Excluir</button>
     </div>
-  `).join("");
+  ` : "";
 
-  // CONFIGURAÇÕES
-
-  document.getElementById("babyName").value = db.profile.name;
-  document.getElementById("birthDate").value = db.profile.birthdate;
-  document.getElementById("monthDay").value = db.profile.monthday;
-  document.getElementById("motherName").value = db.profile.mother;
-
+  return `
+    <article class="record-card">
+      <div class="record-top">
+        <span class="category-tag">${escapeHTML(record.category.toUpperCase())}</span>
+        <span class="record-time">◷ ${escapeHTML(record.time)}</span>
+      </div>
+      <div class="record-date">${escapeHTML(title)}</div>
+      <strong>${escapeHTML(formatDate(record.date))}</strong>
+      <p class="record-notes">${escapeHTML(record.notes || "Nenhuma observação adicionada.")}</p>
+      ${actions}
+    </article>
+  `;
 }
 
-// DATA NO CABEÇALHO
+function renderRecords() {
+  const records = read(DB.records).sort((a, b) =>
+    (b.date + b.time).localeCompare(a.date + a.time)
+  );
 
-document.getElementById("todayDate").textContent =
-  new Date().toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long"
-  }).toUpperCase();
+  const search = document.getElementById("searchRecords").value.toLowerCase();
+  const category = document.getElementById("filterCategory").value;
 
-document.getElementById("routineDate").value = today();
+  const filtered = records.filter(record => {
+    const title = record.category === "Outro"
+      ? record.otherName
+      : record.category;
 
-document.getElementById("routineDate").addEventListener("change", renderAll);
+    return title.toLowerCase().includes(search) &&
+      (!category || record.category === category);
+  });
 
-// INICIALIZAÇÃO
+  document.getElementById("allRecords").innerHTML =
+    filtered.map(recordCard).join("") ||
+    '<div class="empty-state">Ainda não há registros por aqui.</div>';
 
-renderAll();
-
-const firstPage = location.hash.substring(1);
-
-if (pageTitles[firstPage]) {
-  navigate(firstPage);
-} else {
-  navigate("inicio");
+  document.getElementById("recentRecords").innerHTML =
+    records.slice(0, 4).map(recordCard).join("") ||
+    '<div class="empty-state">Os momentos de José Bento aparecerão aqui.</div>';
 }
+
+// FOTOS
+function addPhoto(file) {
+  if (!isAdmin()) return;
+
+  if (!file || !file.type.startsWith("image/")) {
+    toast("Escolha uma imagem válida.");
+    return;
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    toast("A imagem precisa ter até 2 MB nesta versão.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const photos = read(DB.photos);
+
+    photos.unshift({
+      id: crypto.randomUUID(),
+      image: reader.result,
+      name: file.name,
+      date: new Date().toISOString().slice(0, 10)
+    });
+
+    try {
+      save(DB.photos, photos);
+      renderAll();
+      toast("Foto adicionada à galeria!");
+    } catch {
+      toast("Armazenamento cheio. Tente uma foto menor.");
+    }
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function renderPhotos() {
+  const photos = read(DB.photos);
+
+  document.getElementById("photoGallery").innerHTML =
+    photos.map(photo => `
+      <article class="photo-card">
+        <img src="${photo.image}" alt="Foto de José Bento">
+        <div class="photo-caption">
+          ${escapeHTML(photo.name)}<br>
+          ${formatDate(photo.date)}
+          ${isAdmin() ? `
+            <button class="small-action delete-action"
+              data-delete-photo="${photo.id}">Excluir foto</button>
+          ` : ""}
+        </div>
+      </article>
+    `).join("") ||
+    '<div class="empty-state">A galeria ainda está esperando suas primeiras fotos. ♡</div>';
+}
+
+function deletePhoto(id) {
+  if (!isAdmin()) return;
+  if (!confirm("Excluir esta foto?")) return;
+
+  save(DB.photos, read(DB.photos).filter(p => p.id !== id));
+  renderAll();
+  toast("Foto excluída.");
+}
+
+// DESENVOLVIMENTO
+function openMilestoneModal() {
+  if (!isAdmin()) return;
+
+  document.getElementById("milestoneForm").reset();
+  document.getElementById("milestoneDate").value =
+    new Date().toISOString().slice(0, 10);
+
+  document.getElementById("milestoneModal").classList.remove("hidden");
+}
+
+function saveMilestone(event) {
+  event.preventDefault();
+  if (!isAdmin()) return;
+
+  const milestones = read(DB.milestones);
+
+  milestones.push({
+    id: crypto.randomUUID(),
+    name: document.getElementById("milestoneName").value.trim(),
+    date: document.getElementById("milestoneDate").value,
+    notes: document.getElementById("milestoneNotes").value.trim()
+  });
+
+  save(DB.milestones, milestones);
+  closeModal("milestoneModal");
+  renderAll();
+  toast("Conquista registrada!");
+}
+
+function deleteMilestone(id) {
+  if (!isAdmin()) return;
+  if (!confirm("Excluir esta conquista?")) return;
+
+  save(DB.milestones, read(DB.milestones).filter(m => m.id !== id));
+  renderAll();
+  toast("Conquista excluída.");
+}
+
+function renderMilestones() {
+  const milestones = read(DB.milestones).sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+
+  document.getElementById("milestones").innerHTML =
+    milestones.map(m => `
+      <article class="record-card">
+        <span class="category-tag">✦ CONQUISTA</span>
+        <div class="record-date">${escapeHTML(m.name)}</div>
+        <strong>${escapeHTML(formatDate(m.date))}</strong>
+        <p class="record-notes">${escapeHTML(m.notes || "")}</p>
+        ${isAdmin() ? `
+          <button class="small-action delete-action"
+            data-delete-milestone="${m.id}">Excluir</button>
+        ` : ""}
+      </article>
+    `).join("") ||
+    '<div class="empty-state">As conquistas de José Bento aparecerão aqui.</div>';
+}
+
+// ATUALIZAÇÃO GERAL
+function renderAll() {
+  const records = read(DB.records);
+  const photos = read(DB.photos);
+
+  document.getElementById("totalRecords").textContent = records.length;
+  document.getElementById("totalPhotos").textContent = photos.length;
+
+  const latest = [...records].sort((a, b) =>
+    (b.date + b.time).localeCompare(a.date + a.time)
+  )[0];
+
+  document.getElementById("lastDate").textContent =
+    latest ? formatDate(latest.date) : "—";
+
+  renderRecords();
+  renderPhotos();
+  renderMilestones();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add("hidden");
+}
+
+// EVENTOS DOS BOTÕES
+document.getElementById("loginButton").addEventListener("click", login);
+
+document.getElementById("password").addEventListener("keydown", event => {
+  if (event.key === "Enter") login();
+});
+
+document.getElementById("logoutButton").addEventListener("click", logout);
+
+document.querySelectorAll(".nav-button").forEach(button => {
+  button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => showPage(button.dataset.go));
+});
+
+document.getElementById("newRecordButton")
+  .addEventListener("click", () => openRecordModal());
+
+document.getElementById("recordForm")
+  .addEventListener("submit", saveRecord);
+
+document.getElementById("recordCategory").addEventListener("change", event => {
+  document.getElementById("otherField").classList.toggle(
+    "hidden", event.target.value !== "Outro"
+  );
+});
+
+document.getElementById("addPhotoButton").addEventListener("click", () => {
+  if (isAdmin()) document.getElementById("photoInput").click();
+});
+
+document.getElementById("photoInput").addEventListener("change", event => {
+  addPhoto(event.target.files[0]);
+  event.target.value = "";
+});
+
+document.getElementById("addMilestoneButton")
+  .addEventListener("click", openMilestoneModal);
+
+document.getElementById("milestoneForm")
+  .addEventListener("submit", saveMilestone);
+
+document.getElementById("searchRecords")
+  .addEventListener("input", renderRecords);
+
+document.getElementById("filterCategory")
+  .addEventListener("change", renderRecords);
+
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.addEventListener("click", () => closeModal(button.dataset.close));
+});
+
+// Ações nos cartões
+document.addEventListener("click", event => {
+  const edit = event.target.closest("[data-edit-record]");
+  const deleteRecordButton = event.target.closest("[data-delete-record]");
+  const deletePhotoButton = event.target.closest("[data-delete-photo]");
+  const deleteMilestoneButton = event.target.closest("[data-delete-milestone]");
+
+  if (edit && isAdmin()) {
+    const record = read(DB.records).find(r => r.id === edit.dataset.editRecord);
+    if (record) openRecordModal(record);
+  }
+
+  if (deleteRecordButton) {
+    deleteRecord(deleteRecordButton.dataset.deleteRecord);
+  }
+
+  if (deletePhotoButton) {
+    deletePhoto(deletePhotoButton.dataset.deletePhoto);
+  }
+
+  if (deleteMilestoneButton) {
+    deleteMilestone(deleteMilestoneButton.dataset.deleteMilestone);
+  }
+});
+
+// Inicialização
+document.getElementById("recordDate").value =
+  new Date().toISOString().slice(0, 10);
