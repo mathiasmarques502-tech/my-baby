@@ -58,6 +58,7 @@ function formatDate(date) {
 
 function toast(message) {
   const el = document.getElementById("toast");
+  if (!el) return;
   el.textContent = message;
   el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 2600);
@@ -65,12 +66,15 @@ function toast(message) {
 
 // LOGIN
 function login() {
-  const password = document.getElementById("password").value;
-  const account = ACCESS[password];
+  const passwordInput = document.getElementById("password");
   const error = document.getElementById("loginError");
+
+  const password = passwordInput.value.trim();
+  const account = ACCESS[password];
 
   if (!account) {
     error.textContent = "Senha incorreta. Tente novamente.";
+    passwordInput.focus();
     return;
   }
 
@@ -83,11 +87,11 @@ function login() {
   document.getElementById("userRole").textContent = account.role;
   document.getElementById("roleBadge").textContent = account.role;
 
-  document.querySelectorAll(".admin-only").forEach(button => {
-    button.classList.toggle("hidden", !isAdmin());
+  document.querySelectorAll(".admin-only").forEach(element => {
+    element.classList.toggle("hidden", !isAdmin());
   });
 
-  document.getElementById("password").value = "";
+  passwordInput.value = "";
   error.textContent = "";
 
   renderAll();
@@ -103,13 +107,7 @@ function logout() {
 
 // NAVEGAÇÃO
 function showPage(page) {
-  const pages = [
-    "home",
-    "records",
-    "photos",
-    "development",
-    "about"
-  ];
+  const pages = ["home", "records", "photos", "development", "about"];
 
   pages.forEach(name => {
     document.getElementById(name + "Page")
@@ -138,20 +136,13 @@ function openRecordModal(record = null) {
   editingRecord = record ? record.id : null;
 
   document.getElementById("recordForm").reset();
-  document.getElementById("recordCategory").value =
-    record?.category || "Banho";
-
+  document.getElementById("recordCategory").value = record?.category || "Banho";
   document.getElementById("recordDate").value =
     record?.date || new Date().toISOString().slice(0, 10);
-
   document.getElementById("recordTime").value =
     record?.time || new Date().toTimeString().slice(0, 5);
-
-  document.getElementById("recordNotes").value =
-    record?.notes || "";
-
-  document.getElementById("otherName").value =
-    record?.otherName || "";
+  document.getElementById("recordNotes").value = record?.notes || "";
+  document.getElementById("otherName").value = record?.otherName || "";
 
   document.getElementById("otherField").classList.toggle(
     "hidden",
@@ -170,14 +161,12 @@ function saveRecord(event) {
 
   const category = document.getElementById("recordCategory").value;
   const otherName = document.getElementById("otherName").value.trim();
-
   if (category === "Outro" && !otherName) {
     toast("Escreva qual é o acontecimento.");
     return;
   }
 
   const records = read(DB.records);
-
   const data = {
     id: editingRecord || crypto.randomUUID(),
     category,
@@ -198,30 +187,25 @@ function saveRecord(event) {
   save(DB.records, records);
   closeModal("recordModal");
   renderAll();
-  toast(editingRecord ? "Registro atualizado!" : "Momento salvo com sucesso!");
+  toast(editingRecord ? "Registro atualizado!" : "Momento salvo!");
   editingRecord = null;
 }
 
 function deleteRecord(id) {
-  if (!isAdmin()) return;
-  if (!confirm("Deseja excluir este registro?")) return;
-
+  if (!isAdmin() || !confirm("Deseja excluir este registro?")) return;
   save(DB.records, read(DB.records).filter(r => r.id !== id));
   renderAll();
   toast("Registro excluído.");
 }
 
 function recordCard(record) {
-  const title = record.category === "Outro"
-    ? record.otherName
-    : record.category;
+  const title = record.category === "Outro" ? record.otherName : record.category;
 
   const actions = isAdmin() ? `
     <div class="record-actions">
-      <button class="small-action" data-edit-record="${record.id}">✎ Editar</button>
-      <button class="small-action delete-action" data-delete-record="${record.id}">Excluir</button>
-    </div>
-  ` : "";
+      <button class="small-action" data-edit-record="${escapeHTML(record.id)}">✎ Editar</button>
+      <button class="small-action delete-action" data-delete-record="${escapeHTML(record.id)}">Excluir</button>
+    </div>` : "";
 
   return `
     <article class="record-card">
@@ -233,8 +217,7 @@ function recordCard(record) {
       <strong>${escapeHTML(formatDate(record.date))}</strong>
       <p class="record-notes">${escapeHTML(record.notes || "Nenhuma observação adicionada.")}</p>
       ${actions}
-    </article>
-  `;
+    </article>`;
 }
 
 function renderRecords() {
@@ -246,11 +229,8 @@ function renderRecords() {
   const category = document.getElementById("filterCategory").value;
 
   const filtered = records.filter(record => {
-    const title = record.category === "Outro"
-      ? record.otherName
-      : record.category;
-
-    return title.toLowerCase().includes(search) &&
+    const title = record.category === "Outro" ? record.otherName : record.category;
+    return String(title || "").toLowerCase().includes(search) &&
       (!category || record.category === category);
   });
 
@@ -260,7 +240,7 @@ function renderRecords() {
 
   document.getElementById("recentRecords").innerHTML =
     records.slice(0, 4).map(recordCard).join("") ||
-    '<div class="empty-state">Os momentos de José Bento aparecerão aqui.</div>';
+    '<div class="empty-state">Os momentos de José Bento aparecerão aqui. ♡</div>';
 }
 
 // FOTOS
@@ -273,7 +253,7 @@ function addPhoto(file) {
   }
 
   if (file.size > 2 * 1024 * 1024) {
-    toast("A imagem precisa ter até 2 MB nesta versão.");
+    toast("A imagem precisa ter até 2 MB.");
     return;
   }
 
@@ -281,7 +261,6 @@ function addPhoto(file) {
 
   reader.onload = () => {
     const photos = read(DB.photos);
-
     photos.unshift({
       id: crypto.randomUUID(),
       image: reader.result,
@@ -292,7 +271,7 @@ function addPhoto(file) {
     try {
       save(DB.photos, photos);
       renderAll();
-      toast("Foto adicionada à galeria!");
+      toast("Foto adicionada!");
     } catch {
       toast("Armazenamento cheio. Tente uma foto menor.");
     }
@@ -313,18 +292,15 @@ function renderPhotos() {
           ${formatDate(photo.date)}
           ${isAdmin() ? `
             <button class="small-action delete-action"
-              data-delete-photo="${photo.id}">Excluir foto</button>
-          ` : ""}
+              data-delete-photo="${escapeHTML(photo.id)}">Excluir foto</button>` : ""}
         </div>
       </article>
     `).join("") ||
-    '<div class="empty-state">A galeria ainda está esperando suas primeiras fotos. ♡</div>';
+    '<div class="empty-state">A galeria está esperando suas primeiras fotos. ♡</div>';
 }
 
 function deletePhoto(id) {
-  if (!isAdmin()) return;
-  if (!confirm("Excluir esta foto?")) return;
-
+  if (!isAdmin() || !confirm("Excluir esta foto?")) return;
   save(DB.photos, read(DB.photos).filter(p => p.id !== id));
   renderAll();
   toast("Foto excluída.");
@@ -337,7 +313,6 @@ function openMilestoneModal() {
   document.getElementById("milestoneForm").reset();
   document.getElementById("milestoneDate").value =
     new Date().toISOString().slice(0, 10);
-
   document.getElementById("milestoneModal").classList.remove("hidden");
 }
 
@@ -346,7 +321,6 @@ function saveMilestone(event) {
   if (!isAdmin()) return;
 
   const milestones = read(DB.milestones);
-
   milestones.push({
     id: crypto.randomUUID(),
     name: document.getElementById("milestoneName").value.trim(),
@@ -361,9 +335,7 @@ function saveMilestone(event) {
 }
 
 function deleteMilestone(id) {
-  if (!isAdmin()) return;
-  if (!confirm("Excluir esta conquista?")) return;
-
+  if (!isAdmin() || !confirm("Excluir esta conquista?")) return;
   save(DB.milestones, read(DB.milestones).filter(m => m.id !== id));
   renderAll();
   toast("Conquista excluída.");
@@ -383,14 +355,13 @@ function renderMilestones() {
         <p class="record-notes">${escapeHTML(m.notes || "")}</p>
         ${isAdmin() ? `
           <button class="small-action delete-action"
-            data-delete-milestone="${m.id}">Excluir</button>
-        ` : ""}
+            data-delete-milestone="${escapeHTML(m.id)}">Excluir</button>` : ""}
       </article>
     `).join("") ||
-    '<div class="empty-state">As conquistas de José Bento aparecerão aqui.</div>';
+    '<div class="empty-state">As conquistas aparecerão aqui.</div>';
 }
 
-// ATUALIZAÇÃO GERAL
+// ATUALIZAÇÃO
 function renderAll() {
   const records = read(DB.records);
   const photos = read(DB.photos);
@@ -414,85 +385,69 @@ function closeModal(id) {
   document.getElementById(id).classList.add("hidden");
 }
 
-// EVENTOS DOS BOTÕES
-document.getElementById("loginButton").addEventListener("click", login);
+// INICIALIZAÇÃO DOS EVENTOS
+function initializeApp() {
+  const $ = id => document.getElementById(id);
 
-document.getElementById("password").addEventListener("keydown", event => {
-  if (event.key === "Enter") login();
-});
+  $("loginButton").addEventListener("click", login);
 
-document.getElementById("logoutButton").addEventListener("click", logout);
+  $("password").addEventListener("keydown", event => {
+    if (event.key === "Enter") login();
+  });
 
-document.querySelectorAll(".nav-button").forEach(button => {
-  button.addEventListener("click", () => showPage(button.dataset.page));
-});
+  $("logoutButton").addEventListener("click", logout);
 
-document.querySelectorAll("[data-go]").forEach(button => {
-  button.addEventListener("click", () => showPage(button.dataset.go));
-});
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.page));
+  });
 
-document.getElementById("newRecordButton")
-  .addEventListener("click", () => openRecordModal());
+  document.querySelectorAll("[data-go]").forEach(button => {
+    button.addEventListener("click", () => showPage(button.dataset.go));
+  });
 
-document.getElementById("recordForm")
-  .addEventListener("submit", saveRecord);
+  $("newRecordButton").addEventListener("click", () => openRecordModal());
+  $("recordForm").addEventListener("submit", saveRecord);
 
-document.getElementById("recordCategory").addEventListener("change", event => {
-  document.getElementById("otherField").classList.toggle(
-    "hidden", event.target.value !== "Outro"
-  );
-});
+  $("recordCategory").addEventListener("change", event => {
+    $("otherField").classList.toggle("hidden", event.target.value !== "Outro");
+  });
 
-document.getElementById("addPhotoButton").addEventListener("click", () => {
-  if (isAdmin()) document.getElementById("photoInput").click();
-});
+  $("addPhotoButton").addEventListener("click", () => {
+    if (isAdmin()) $("photoInput").click();
+  });
 
-document.getElementById("photoInput").addEventListener("change", event => {
-  addPhoto(event.target.files[0]);
-  event.target.value = "";
-});
+  $("photoInput").addEventListener("change", event => {
+    addPhoto(event.target.files[0]);
+    event.target.value = "";
+  });
 
-document.getElementById("addMilestoneButton")
-  .addEventListener("click", openMilestoneModal);
+  $("addMilestoneButton").addEventListener("click", openMilestoneModal);
+  $("milestoneForm").addEventListener("submit", saveMilestone);
 
-document.getElementById("milestoneForm")
-  .addEventListener("submit", saveMilestone);
+  $("searchRecords").addEventListener("input", renderRecords);
+  $("filterCategory").addEventListener("change", renderRecords);
 
-document.getElementById("searchRecords")
-  .addEventListener("input", renderRecords);
+  document.querySelectorAll("[data-close]").forEach(button => {
+    button.addEventListener("click", () => closeModal(button.dataset.close));
+  });
 
-document.getElementById("filterCategory")
-  .addEventListener("change", renderRecords);
+  document.addEventListener("click", event => {
+    const edit = event.target.closest("[data-edit-record]");
+    const delRecord = event.target.closest("[data-delete-record]");
+    const delPhoto = event.target.closest("[data-delete-photo]");
+    const delMilestone = event.target.closest("[data-delete-milestone]");
 
-document.querySelectorAll("[data-close]").forEach(button => {
-  button.addEventListener("click", () => closeModal(button.dataset.close));
-});
+    if (edit && isAdmin()) {
+      const record = read(DB.records).find(r => r.id === edit.dataset.editRecord);
+      if (record) openRecordModal(record);
+    }
 
-// Ações nos cartões
-document.addEventListener("click", event => {
-  const edit = event.target.closest("[data-edit-record]");
-  const deleteRecordButton = event.target.closest("[data-delete-record]");
-  const deletePhotoButton = event.target.closest("[data-delete-photo]");
-  const deleteMilestoneButton = event.target.closest("[data-delete-milestone]");
+    if (delRecord) deleteRecord(delRecord.dataset.deleteRecord);
+    if (delPhoto) deletePhoto(delPhoto.dataset.deletePhoto);
+    if (delMilestone) deleteMilestone(delMilestone.dataset.deleteMilestone);
+  });
 
-  if (edit && isAdmin()) {
-    const record = read(DB.records).find(r => r.id === edit.dataset.editRecord);
-    if (record) openRecordModal(record);
-  }
+  $("recordDate").value = new Date().toISOString().slice(0, 10);
+}
 
-  if (deleteRecordButton) {
-    deleteRecord(deleteRecordButton.dataset.deleteRecord);
-  }
-
-  if (deletePhotoButton) {
-    deletePhoto(deletePhotoButton.dataset.deletePhoto);
-  }
-
-  if (deleteMilestoneButton) {
-    deleteMilestone(deleteMilestoneButton.dataset.deleteMilestone);
-  }
-});
-
-// Inicialização
-document.getElementById("recordDate").value =
-  new Date().toISOString().slice(0, 10);
+document.addEventListener("DOMContentLoaded", initializeApp);
