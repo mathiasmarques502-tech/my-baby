@@ -4,467 +4,244 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7eee9">
-  <meta name="description" content="Diário de cuidados e memórias do José Bento">
-  <title>José Bento | Meu Bebê</title>
-  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#071a3b">
+  <title>My Baby | José Bento</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="layout">
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="logo">JB</div>
+      <span class="eyebrow">PRIVATE FAMILY JOURNAL</span>
+      <h1>My <span>Baby</span></h1>
+      <p>Um mundo de memórias de José Bento.</p>
 
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="brand-icon">♡</span>
-      <div>
-        <h2>Meu Bebê</h2>
-        <small>José Bento</small>
-      </div>
+      <div class="lock-icon">✦</div>
+      <label for="password">SUA SENHA DE ACESSO</label>
+      <input id="password" type="password"
+        placeholder="Digite sua senha"
+        autocomplete="current-password">
+      <button id="loginButton" class="primary-button">ENTRAR NO MY BABY ↗</button>
+      <p id="loginError" class="error"></p>
+      <small>Espaço privado da família</small>
     </div>
-
-    <div class="baby-profile">
-      <div class="baby-avatar">JB</div>
-      <div>
-        <strong>José Bento</strong>
-        <small id="sidebarAge">Meu pequeno príncipe ♡</small>
-      </div>
-    </div>
-
-    <nav>
-      <p class="menu-title">MENU PRINCIPAL</p>
-      <a href="#inicio" class="active" data-page="inicio">🏠 Início</a>
-      <a href="#rotina" data-page="rotina">🕒 Rotina</a>
-      <a href="#sono" data-page="sono">🌙 Sono</a>
-      <a href="#alimentacao" data-page="alimentacao">🍼 Alimentação</a>
-      <a href="#fraldas" data-page="fraldas">🧷 Fraldas</a>
-      <a href="#crescimento" data-page="crescimento">📏 Crescimento</a>
-
-      <p class="menu-title">MEMÓRIAS</p>
-      <a href="#mesversarios" data-page="mesversarios">🎂 Mesversários</a>
-      <a href="#memorias" data-page="memorias">📸 Álbum de fotos</a>
-      <a href="#cartas" data-page="cartas">💌 Cartas futuras</a>
-
-      <p class="menu-title">ORGANIZAÇÃO</p>
-      <a href="#saude" data-page="saude">💉 Saúde e vacinas</a>
-      <a href="#lembretes" data-page="lembretes">🔔 Lembretes</a>
-      <a href="#compras" data-page="compras">🛍️ Compras</a>
-      <a href="#familia" data-page="familia">👨‍👩‍👦 Família</a>
-      <a href="#relatorios" data-page="relatorios">📊 Relatórios</a>
-      <a href="#assistente" data-page="assistente">🤖 Assistente IA</a>
-      <a href="#configuracoes" data-page="configuracoes">⚙️ Configurações</a>
-    </nav>
-
-    <div class="sidebar-footer">
-      Feito com muito amor para José Bento. ♡
-    </div>
-  </aside>
-
-  <main class="main">
-
-    <header class="topbar">
-      <button class="menu-button" id="menuButton">☰</button>
-      <div>
-        <small id="todayDate"></small>
-        <h1 id="pageTitle">Bem-vinda, mamãe! ♡</h1>
-      </div>
-      <button class="primary-button" onclick="openModal('rotina')">
-        + Registrar
-      </button>
-    </header>
-
-    <!-- INÍCIO -->
-
-    <section class="page active" id="inicio">
-
-      <div class="hero">
-        <div>
-          <span>♡ NOSSO MAIOR PRESENTE</span>
-          <h2>Pequenos momentos,<br>grandes lembranças.</h2>
-          <p>Acompanhe cada descoberta do José Bento.</p>
-          <button class="light-button" onclick="navigate('rotina')">
-            Ver rotina de hoje →
-          </button>
-        </div>
-        <div class="hero-emoji">🧸</div>
-      </div>
-
-      <div class="stats">
-        <div class="stat">
-          <span>Idade do bebê</span>
-          <strong id="babyAge">—</strong>
-          <small>Nosso pequeno José Bento</small>
-        </div>
-        <div class="stat">
-          <span>Próximo mesversário</span>
-          <strong id="nextBirthday">Dia 19</strong>
-          <small id="birthdayCountdown">Todo dia 19 ♡</small>
-        </div>
-        <div class="stat">
-          <span>Registros de hoje</span>
-          <strong id="todayRecords">0</strong>
-          <small>Cuidados registrados</small>
-        </div>
-        <div class="stat">
-          <span>Lembretes</span>
-          <strong id="pendingReminders">0</strong>
-          <small>Pendentes</small>
-        </div>
-      </div>
-
-      <div class="columns">
-        <div class="card">
-          <div class="card-heading">
-            <h3>♡ Resumo do dia</h3>
-          </div>
-          <div id="dailySummary" class="empty">
-            Nenhum registro hoje.
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-heading">
-            <h3>🔔 Próximos lembretes</h3>
-          </div>
-          <div id="homeReminders" class="empty">
-            Nenhum lembrete cadastrado.
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-heading">
-          <h3>📸 Última memória</h3>
-          <button class="link-button" onclick="navigate('memorias')">Ver álbum</button>
-        </div>
-        <div id="latestMemory" class="empty">
-          Guarde aqui os momentos especiais!
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ROTINA -->
-
-    <section class="page" id="rotina">
-      <div class="section-heading">
-        <div>
-          <h2>Rotina do bebê</h2>
-          <p>Organize os cuidados diários.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('rotina')">+ Novo registro</button>
-      </div>
-      <div class="card">
-        <h3>Linha do tempo</h3>
-        <input type="date" id="routineDate">
-        <div id="routineList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- SONO -->
-
-    <section class="page" id="sono">
-      <div class="section-heading">
-        <div>
-          <h2>Diário do sono 🌙</h2>
-          <p>Registre os horários de descanso.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('sono')">+ Registrar sono</button>
-      </div>
-      <div class="card">
-        <h3>Histórico de sono</h3>
-        <div id="sleepList" class="list"></div>
-      </div>
-      <div class="notice">Este registro organiza os horários. Para orientações sobre sono seguro e adequado, siga as recomendações do pediatra.</div>
-    </section>
-
-    <!-- ALIMENTAÇÃO -->
-
-    <section class="page" id="alimentacao">
-      <div class="section-heading">
-        <div>
-          <h2>Alimentação 🍼</h2>
-          <p>Histórico de alimentação do bebê.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('alimentacao')">+ Registrar</button>
-      </div>
-      <div class="card">
-        <h3>Registros</h3>
-        <div id="feedingList" class="list"></div>
-      </div>
-      <div class="notice">Siga as orientações do pediatra sobre alimentação, leite, quantidades e horários.</div>
-    </section>
-
-    <!-- FRALDAS -->
-
-    <section class="page" id="fraldas">
-      <div class="section-heading">
-        <div>
-          <h2>Trocas de fraldas 🧷</h2>
-          <p>Controle de higiene.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('fraldas')">+ Nova troca</button>
-      </div>
-      <div class="card">
-        <h3>Histórico de trocas</h3>
-        <div id="diaperList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- CRESCIMENTO -->
-
-    <section class="page" id="crescimento">
-      <div class="section-heading">
-        <div>
-          <h2>Crescimento 📏</h2>
-          <p>Medidas e novas conquistas.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('medida')">+ Nova medida</button>
-      </div>
-
-      <div class="stats">
-        <div class="stat">
-          <span>Último peso</span>
-          <strong id="lastWeight">—</strong>
-        </div>
-        <div class="stat">
-          <span>Última altura</span>
-          <strong id="lastHeight">—</strong>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Histórico de medidas</h3>
-        <div id="measureList" class="list"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-heading">
-          <h3>Primeiras conquistas</h3>
-          <button class="link-button" onclick="openModal('conquista')">+ Adicionar</button>
-        </div>
-        <div id="milestoneList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- MESVERSÁRIOS -->
-
-    <section class="page" id="mesversarios">
-      <div class="section-heading">
-        <div>
-          <h2>Mesversários 🎂</h2>
-          <p>Todo dia 19 é dia de comemorar!</p>
-        </div>
-        <button class="primary-button" onclick="openModal('mesversario')">+ Planejar</button>
-      </div>
-
-      <div class="birthday-banner">
-        <span>♡ NOSSO PRÓXIMO MESVERSÁRIO</span>
-        <h2 id="birthdayTitle">Dia 19</h2>
-        <p id="birthdayText">Um novo mês de descobertas!</p>
-      </div>
-
-      <div class="card">
-        <h3>Histórico de comemorações</h3>
-        <div id="birthdayList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- MEMÓRIAS -->
-
-    <section class="page" id="memorias">
-      <div class="section-heading">
-        <div>
-          <h2>Álbum de memórias 📸</h2>
-          <p>Guarde cada momento especial.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('memoria')">+ Nova memória</button>
-      </div>
-      <div id="memoryGrid" class="memory-grid"></div>
-    </section>
-
-    <!-- CARTAS -->
-
-    <section class="page" id="cartas">
-      <div class="section-heading">
-        <div>
-          <h2>Cartas para o futuro 💌</h2>
-          <p>Mensagens para José Bento ler quando crescer.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('carta')">+ Escrever carta</button>
-      </div>
-      <div class="card">
-        <div id="letterList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- SAÚDE -->
-
-    <section class="page" id="saude">
-      <div class="section-heading">
-        <div>
-          <h2>Saúde e vacinação 💉</h2>
-          <p>Organize consultas e vacinas.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('saude')">+ Adicionar</button>
-      </div>
-      <div class="notice">Use esta área para organizar informações. Confirme o calendário vacinal e as orientações com a unidade de saúde e o pediatra.</div>
-      <div class="card">
-        <h3>Histórico de saúde</h3>
-        <div id="healthList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- LEMBRETES -->
-
-    <section class="page" id="lembretes">
-      <div class="section-heading">
-        <div>
-          <h2>Lembretes 🔔</h2>
-          <p>Não esqueça os compromissos.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('lembrete')">+ Novo lembrete</button>
-      </div>
-      <div class="card">
-        <div id="reminderList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- COMPRAS -->
-
-    <section class="page" id="compras">
-      <div class="section-heading">
-        <div>
-          <h2>Lista de compras 🛍️</h2>
-          <p>Organize os produtos do bebê.</p>
-        </div>
-        <button class="primary-button" onclick="openModal('compra')">+ Adicionar item</button>
-      </div>
-      <div class="card">
-        <div id="shoppingList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- FAMÍLIA -->
-
-    <section class="page" id="familia">
-      <div class="section-heading">
-        <div>
-          <h2>Nossa família 👨‍👩‍👦</h2>
-          <p>Quem participa dos cuidados do José Bento?</p>
-        </div>
-        <button class="primary-button" onclick="openModal('familiar')">+ Familiar</button>
-      </div>
-      <div class="notice">Nesta versão os familiares são cadastrados como contatos informativos. O compartilhamento seguro entre aparelhos exige login e banco de dados online.</div>
-      <div class="card">
-        <div id="familyList" class="list"></div>
-      </div>
-    </section>
-
-    <!-- RELATÓRIOS -->
-
-    <section class="page" id="relatorios">
-      <div class="section-heading">
-        <div>
-          <h2>Relatórios 📊</h2>
-          <p>Resumo dos registros.</p>
-        </div>
-        <button class="primary-button" onclick="exportData()">↓ Exportar dados</button>
-      </div>
-      <div class="stats">
-        <div class="stat"><span>Rotina</span><strong id="reportRoutine">0</strong></div>
-        <div class="stat"><span>Sono</span><strong id="reportSleep">0</strong></div>
-        <div class="stat"><span>Alimentação</span><strong id="reportFeeding">0</strong></div>
-        <div class="stat"><span>Memórias</span><strong id="reportMemory">0</strong></div>
-      </div>
-      <div class="card">
-        <h3>Resumo geral</h3>
-        <div id="reportSummary"></div>
-      </div>
-    </section>
-
-    <!-- ASSISTENTE -->
-
-    <section class="page" id="assistente">
-      <div class="section-heading">
-        <div>
-          <h2>Assistente da mamãe 🤖</h2>
-          <p>Ajuda para organizar o dia a dia.</p>
-        </div>
-      </div>
-      <div class="chat-card">
-        <div class="chat-title">✧ Amiguinho do José Bento</div>
-        <div id="chatMessages" class="chat-messages">
-          <div class="bot-message">
-            Olá, mamãe! ♡ Posso ajudar a organizar listas, passeios, lembretes e mesversários.
-          </div>
-        </div>
-        <form id="chatForm">
-          <input id="chatInput" placeholder="Escreva sua mensagem..." required>
-          <button class="primary-button">Enviar</button>
-        </form>
-        <p class="small-note">Assistente demonstrativo, sem conexão com IA online. Não substitui o pediatra.</p>
-      </div>
-    </section>
-
-    <!-- CONFIGURAÇÕES -->
-
-    <section class="page" id="configuracoes">
-      <div class="section-heading">
-        <div>
-          <h2>Configurações ⚙️</h2>
-          <p>Personalize o diário do bebê.</p>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Dados do José Bento</h3>
-        <form id="settingsForm" class="settings-form">
-          <label>Nome completo</label>
-          <input id="babyName" value="José Bento Araújo Marques">
-
-          <label>Data de nascimento</label>
-          <input id="birthDate" type="date">
-
-          <label>Dia do mesversário</label>
-          <input id="monthDay" type="number" min="1" max="28" value="19">
-
-          <label>Nome da mamãe</label>
-          <input id="motherName" placeholder="Nome da responsável">
-
-          <button class="primary-button">Salvar configurações</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3>Segurança e dados</h3>
-        <p>Os dados desta versão ficam salvos no navegador deste aparelho.</p>
-        <button class="secondary-button" onclick="exportData()">Baixar cópia de segurança</button>
-        <button class="danger-button" onclick="clearData()">Apagar todos os dados</button>
-      </div>
-    </section>
-
-    <footer>
-      José Bento Araújo Marques · Feito com amor ♡
-    </footer>
-
-  </main>
-</div>
-
-<!-- MODAL -->
-
-<div class="modal" id="modal">
-  <div class="modal-content">
-    <button class="close-button" onclick="closeModal()">×</button>
-    <h2 id="modalTitle">Novo registro</h2>
-    <form id="modalForm">
-      <div id="modalFields"></div>
-      <button class="primary-button">Salvar</button>
-    </form>
   </div>
-</div>
 
-<div id="toast" class="toast"></div>
+  <div id="app" class="hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mini-logo">JB</div>
+        <div>
+          <strong>MY BABY</strong>
+          <small>JOSÉ BENTO</small>
+        </div>
+      </div>
 
-<script src="scipt.js"></script>
+      <div class="profile">
+        <div class="avatar">♡</div>
+        <div>
+          <strong id="userName">Visitante</strong>
+          <small id="userRole">Família</small>
+        </div>
+      </div>
+
+      <nav>
+        <button class="nav-button active" data-page="home">⌂ <span>Início</span></button>
+        <button class="nav-button" data-page="records">▤ <span>Registros</span></button>
+        <button class="nav-button" data-page="photos">▧ <span>Galeria de fotos</span></button>
+        <button class="nav-button" data-page="development">⌁ <span>Desenvolvimento</span></button>
+        <button class="nav-button" data-page="about">♡ <span>Sobre José Bento</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="privacy">🔒 Ambiente familiar privado</div>
+        <button id="logoutButton" class="logout-button">↪ Sair da conta</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">NOSSO PEQUENO UNIVERSO</span>
+          <h2 id="pageTitle">Início</h2>
+        </div>
+        <div class="top-right">
+          <span class="status-dot"></span>
+          <span id="roleBadge">ACESSO FAMILIAR</span>
+        </div>
+      </header>
+
+      <section id="homePage" class="page">
+        <div class="hero">
+          <div>
+            <span class="eyebrow">CADA MOMENTO É ÚNICO</span>
+            <h1>Bem-vindo ao<br><span>mundo de José Bento.</span></h1>
+            <p>Um lugar para guardar histórias, acompanhar conquistas e eternizar momentos.</p>
+            <button class="primary-button" data-go="records">VER MOMENTOS →</button>
+          </div>
+          <div class="hero-orbit">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="baby-symbol">♡</div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <article class="stat-card">
+            <span>REGISTROS</span>
+            <strong id="totalRecords">0</strong>
+            <small>Momentos registrados</small>
+          </article>
+          <article class="stat-card">
+            <span>FOTOS</span>
+            <strong id="totalPhotos">0</strong>
+            <small>Memórias guardadas</small>
+          </article>
+          <article class="stat-card">
+            <span>ÚLTIMO MOMENTO</span>
+            <strong id="lastDate">—</strong>
+            <small>Data do registro mais recente</small>
+          </article>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">LINHA DO TEMPO</span>
+            <h3>Últimos acontecimentos</h3>
+          </div>
+          <button class="text-button" data-go="records">Ver todos →</button>
+        </div>
+        <div id="recentRecords" class="record-grid"></div>
+      </section>
+
+      <section id="recordsPage" class="page hidden">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">HISTÓRIA E MEMÓRIAS</span>
+            <h3>Registros de José Bento</h3>
+            <p>Todos os momentos importantes, organizados por data.</p>
+          </div>
+          <button id="newRecordButton" class="primary-button admin-only">+ NOVO REGISTRO</button>
+        </div>
+
+        <div class="filters">
+          <input id="searchRecords" placeholder="Pesquisar acontecimentos...">
+          <select id="filterCategory">
+            <option value="">Todas as categorias</option>
+            <option>Banho</option>
+            <option>Passeio</option>
+            <option>Brincadeira</option>
+            <option>Consulta</option>
+            <option>Medicamento prescrito</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div id="allRecords" class="record-grid"></div>
+      </section>
+
+      <section id="photosPage" class="page hidden">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">MOMENTOS ETERNIZADOS</span>
+            <h3>Galeria de fotos</h3>
+            <p>As fotografias especiais de José Bento.</p>
+          </div>
+          <button id="addPhotoButton" class="primary-button admin-only">+ ADICIONAR FOTO</button>
+        </div>
+        <input id="photoInput" type="file" accept="image/*" class="hidden">
+        <div id="photoGallery" class="photo-grid"></div>
+      </section>
+
+      <section id="developmentPage" class="page hidden">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">CRESCENDO E DESCOBRINDO</span>
+            <h3>Desenvolvimento</h3>
+            <p>Um espaço para acompanhar as conquistas de José Bento.</p>
+          </div>
+          <button id="addMilestoneButton" class="primary-button admin-only">+ NOVA CONQUISTA</button>
+        </div>
+        <div class="development-banner">
+          <span>✦</span>
+          <div>
+            <h3>Cada pequena conquista merece ser lembrada.</h3>
+            <p>Registre novas habilidades, descobertas e momentos especiais.</p>
+          </div>
+        </div>
+        <div id="milestones" class="record-grid"></div>
+      </section>
+
+      <section id="aboutPage" class="page hidden">
+        <div class="about-card">
+          <div class="about-icon">♡</div>
+          <span class="eyebrow">NOSSO MAIOR PRESENTE</span>
+          <h2>José Bento</h2>
+          <h3>José Bento Araújo Marques</h3>
+          <p>Este é um espaço criado com amor para guardar a história, as lembranças e cada etapa do crescimento de José Bento.</p>
+          <div class="about-line"></div>
+          <p class="about-quote">"As melhores lembranças são aquelas que guardamos com amor."</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de registro -->
+  <div id="recordModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-modal" data-close="recordModal">×</button>
+      <span class="eyebrow">NOVO ACONTECIMENTO</span>
+      <h2>Registrar momento</h2>
+
+      <form id="recordForm">
+        <label>Tipo de acontecimento</label>
+        <select id="recordCategory" required>
+          <option value="Banho">🛁 Banho</option>
+          <option value="Passeio">🚗 Passeio</option>
+          <option value="Brincadeira">🧸 Brincadeira</option>
+          <option value="Consulta">🩺 Consulta</option>
+          <option value="Medicamento prescrito">💊 Medicamento prescrito</option>
+          <option value="Outro">✦ Outro</option>
+        </select>
+
+        <div id="otherField" class="hidden">
+          <label>Qual é o acontecimento?</label>
+          <input id="otherName" placeholder="Escreva o nome do acontecimento">
+        </div>
+
+        <label>Data</label>
+        <input id="recordDate" type="date" required>
+
+        <label>Horário</label>
+        <input id="recordTime" type="time" required>
+
+        <label>Observações</label>
+        <textarea id="recordNotes" placeholder="Conte como foi esse momento..."></textarea>
+
+        <button class="primary-button full-button" type="submit">SALVAR REGISTRO ✓</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de conquista -->
+  <div id="milestoneModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-modal" data-close="milestoneModal">×</button>
+      <span class="eyebrow">NOVA CONQUISTA</span>
+      <h2>Registrar desenvolvimento</h2>
+      <form id="milestoneForm">
+        <label>Qual foi a conquista?</label>
+        <input id="milestoneName" required placeholder="Ex.: Aprendeu algo novo">
+        <label>Data</label>
+        <input id="milestoneDate" type="date" required>
+        <label>Observações</label>
+        <textarea id="milestoneNotes" placeholder="Conte como aconteceu..."></textarea>
+        <button class="primary-button full-button" type="submit">SALVAR CONQUISTA ✓</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
 </body>
 </html>
