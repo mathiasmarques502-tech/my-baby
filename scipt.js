@@ -1,18 +1,9 @@
 
 const ACCESS = {
-  "mathias@2026": {
-    name: "Mathias",
-    role: "SUPER ADMIN"
-  },
-  "sabedoria": {
-    name: "Mamãe e Papai",
-    role: "SUPER ADMIN"
-  },
-  "familia1234": {
-    name: "Familiar",
-    role: "FAMÍLIA",
-    readOnly: true
-  }
+  mathias: { name: "Mathias", role: "SUPER ADMIN" },
+  mae: { name: "Mamãe", role: "SUPER ADMIN" },
+  pai: { name: "Papai", role: "SUPER ADMIN" },
+  familia: { name: "Família", role: "FAMÍLIA", readOnly: true }
 };
 
 const DB = {
@@ -42,11 +33,8 @@ function isAdmin() {
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
   })[char]);
 }
 
@@ -58,23 +46,19 @@ function formatDate(date) {
 
 function toast(message) {
   const el = document.getElementById("toast");
-  if (!el) return;
   el.textContent = message;
   el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-// LOGIN
+// LOGIN SEM SENHA
 function login() {
-  const passwordInput = document.getElementById("password");
+  const identity = document.getElementById("identitySelect").value;
   const error = document.getElementById("loginError");
-
-  const password = passwordInput.value.trim();
-  const account = ACCESS[password];
+  const account = ACCESS[identity];
 
   if (!account) {
-    error.textContent = "Senha incorreta. Tente novamente.";
-    passwordInput.focus();
+    error.textContent = "Escolha quem está entrando.";
     return;
   }
 
@@ -91,9 +75,7 @@ function login() {
     element.classList.toggle("hidden", !isAdmin());
   });
 
-  passwordInput.value = "";
   error.textContent = "";
-
   renderAll();
   showPage("home");
 }
@@ -102,7 +84,8 @@ function logout() {
   currentUser = null;
   document.getElementById("app").classList.add("hidden");
   document.getElementById("loginScreen").classList.remove("hidden");
-  document.getElementById("password").value = "";
+  document.getElementById("identitySelect").value = "";
+  document.getElementById("loginError").textContent = "";
 }
 
 // NAVEGAÇÃO
@@ -134,8 +117,8 @@ function openRecordModal(record = null) {
   if (!isAdmin()) return;
 
   editingRecord = record ? record.id : null;
-
   document.getElementById("recordForm").reset();
+
   document.getElementById("recordCategory").value = record?.category || "Banho";
   document.getElementById("recordDate").value =
     record?.date || new Date().toISOString().slice(0, 10);
@@ -161,12 +144,14 @@ function saveRecord(event) {
 
   const category = document.getElementById("recordCategory").value;
   const otherName = document.getElementById("otherName").value.trim();
+
   if (category === "Outro" && !otherName) {
     toast("Escreva qual é o acontecimento.");
     return;
   }
 
   const records = read(DB.records);
+
   const data = {
     id: editingRecord || crypto.randomUUID(),
     category,
@@ -187,7 +172,7 @@ function saveRecord(event) {
   save(DB.records, records);
   closeModal("recordModal");
   renderAll();
-  toast(editingRecord ? "Registro atualizado!" : "Momento salvo!");
+  toast("Registro salvo com sucesso!");
   editingRecord = null;
 }
 
@@ -240,7 +225,7 @@ function renderRecords() {
 
   document.getElementById("recentRecords").innerHTML =
     records.slice(0, 4).map(recordCard).join("") ||
-    '<div class="empty-state">Os momentos de José Bento aparecerão aqui. ♡</div>';
+    '<div class="empty-state">Os momentos de José Bento aparecerão aqui.</div>';
 }
 
 // FOTOS
@@ -361,7 +346,7 @@ function renderMilestones() {
     '<div class="empty-state">As conquistas aparecerão aqui.</div>';
 }
 
-// ATUALIZAÇÃO
+// ATUALIZAÇÃO GERAL
 function renderAll() {
   const records = read(DB.records);
   const photos = read(DB.photos);
@@ -385,16 +370,11 @@ function closeModal(id) {
   document.getElementById(id).classList.add("hidden");
 }
 
-// INICIALIZAÇÃO DOS EVENTOS
+// INICIALIZAÇÃO
 function initializeApp() {
   const $ = id => document.getElementById(id);
 
   $("loginButton").addEventListener("click", login);
-
-  $("password").addEventListener("keydown", event => {
-    if (event.key === "Enter") login();
-  });
-
   $("logoutButton").addEventListener("click", logout);
 
   document.querySelectorAll(".nav-button").forEach(button => {
